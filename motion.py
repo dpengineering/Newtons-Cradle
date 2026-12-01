@@ -6,10 +6,6 @@ from dpeaDPi import StepperDriver
 from config import MOTION_TIMEOUT_S
 
 
-class HomingError(RuntimeError):
-    pass
-
-
 class Axis(NamedTuple):
     board: StepperDriver
     stepper: int
@@ -43,32 +39,6 @@ class AwaitMove(MoveTo):
 
 
 @dataclass
-class SeekSwitch:
-    axis: Axis
-    closed: bool
-    distance: int
-    _end: int | None = field(default=None, init=False)
-
-    def start(self, now):
-        board, stepper, _ = self.axis
-        if board.getStepperStatus(stepper).at_home == self.closed:
-            return
-        self._end = board.getCurrentPositionInSteps(stepper) + self.distance
-        board.moveToRelativePositionInSteps(stepper, self.distance, False)
-
-    def done(self, now):
-        board, stepper, name = self.axis
-        status = board.getStepperStatus(stepper)
-        if status.at_home == self.closed:
-            if self._end is not None:
-                board.emergencyStop(stepper)
-            return True
-        if status.stopped and board.getCurrentPositionInSteps(stepper) == self._end:
-            raise HomingError("the %s axis ran %d steps without its home switch changing" % (name, abs(self.distance)))
-        return False
-
-
-@dataclass
 class Settle:
     seconds: float
     _until: float = field(default=0.0, init=False)
@@ -92,9 +62,8 @@ class Do:
 
 
 class Step:
-    def __init__(self, *parts, timeout=MOTION_TIMEOUT_S):
+    def __init__(self, *parts):
         self.parts = parts
-        self.timeout = timeout
 
 
 class MotionRunner:
@@ -109,7 +78,6 @@ class MotionRunner:
         self._steps = []
         self._pending = []
         self._deadline = 0.0
-        self._timeout = 0.0
 
     @property
     def busy(self):
@@ -130,13 +98,12 @@ class MotionRunner:
             self._pending = [part for part in self._pending if not part.done(now)]
             if self._pending:
                 if now > self._deadline:
-                    raise TimeoutError("motion did not finish within %.0fs" % self._timeout)
+                    raise TimeoutError("motion did not finish within %.0fs" % MOTION_TIMEOUT_S)
                 return
             if not self._steps:
                 return
             step = self._steps.pop(0)
-            self._timeout = step.timeout
-            self._deadline = now + step.timeout
+            self._deadline = now + MOTION_TIMEOUT_S
             for part in step.parts:
                 part.start(now)
             self._pending = list(step.parts)

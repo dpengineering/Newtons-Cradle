@@ -4,8 +4,6 @@ from config import (
     ACCEL_MM_PER_S2,
     DISTANCE_TO_FIRST_BALL,
     HOME_MAX_STEPS,
-    HOME_SETTLE_S,
-    HOME_SLOW_SPEED_STEPS_PER_S,
     HOME_SPEED_STEPS_PER_S,
     LEFT_STEPPERS,
     LIFT_DISTANCE,
@@ -19,15 +17,11 @@ from config import (
     mm_to_steps,
     pickup_mm,
 )
-from motion import Axis, AwaitMove, Do, MotionRunner, MoveTo, SeekSwitch, Settle, StartMove, Step
+from motion import Axis, AwaitMove, Do, MotionRunner, MoveTo, Settle, StartMove, Step
 
 # Each arm's axes, as indexes into RIGHT_STEPPERS and LEFT_STEPPERS.
 HORIZONTAL, VERTICAL = 0, 1
 TOWARD_HOME = -1
-
-
-def _seek_timeout(speed):
-    return HOME_MAX_STEPS / speed + speed / HOME_SPEED_STEPS_PER_S + 1
 
 
 class CradleArms:
@@ -70,7 +64,7 @@ class CradleArms:
     def initialize(self):
         for board in self.boards:
             board.initialize()
-        self._set_rates(mm_to_steps(SPEED_MM_PER_S), mm_to_steps(ACCEL_MM_PER_S2))
+        self._set_rates()
 
     def enable_motors(self, enabled):
         for board in self.boards:
@@ -86,7 +80,12 @@ class CradleArms:
         return True
 
     def home(self):
-        self._runner.start(self._home_plan())
+        # The board runs the homing passes and zeroes the axis where its switch closes. Until
+        # then the axis reads as moving.
+        for board, stepper, _ in self.axes:
+            board.moveToHomeInStepsNonBlocking(stepper, TOWARD_HOME, HOME_SPEED_STEPS_PER_S, HOME_MAX_STEPS)
+        # Homing leaves the homing speed and acceleration set.
+        self._runner.start([Step(*(AwaitMove(axis, 0) for axis in self.axes)), Step(Do(self._set_rates))])
 
     def back_to_home(self):
         self._runner.start(self._back_to_home_plan())
@@ -97,38 +96,15 @@ class CradleArms:
     def scoop(self, num_left, num_right):
         self._runner.start(self._scoop_plan(num_left, num_right))
 
-    def _set_rates(self, speed, acceleration=None):
+    def _set_rates(self):
         for board, stepper, _ in self.axes:
-            board.setSpeedInStepsPerSecond(stepper, speed)
-            if acceleration is not None:
-                board.setAccelerationInStepsPerSecondPerSecond(stepper, acceleration)
-
-    def _zero_counters(self):
-        for board, stepper, _ in self.axes:
-            board.setCurrentPositionInSteps(stepper, 0)
+            board.setSpeedInStepsPerSecond(stepper, mm_to_steps(SPEED_MM_PER_S))
+            board.setAccelerationInStepsPerSecondPerSecond(stepper, mm_to_steps(ACCEL_MM_PER_S2))
 
     def _arm_offsets(self):
         tuning = self.tuning
         return ((self.right, tuning.offset_right, tuning.offset_v_right),
                 (self.left, tuning.offset_left, tuning.offset_v_left))
-
-    def _home_plan(self):
-        # The driver's three passes, on all four axes at once: fast onto the switch, off it,
-        # then slowly back on so every axis zeroes at the same edge.
-        toward = TOWARD_HOME * HOME_MAX_STEPS
-        axes = self.axes
-        return [
-            Step(Do(lambda: self._set_rates(HOME_SPEED_STEPS_PER_S, HOME_SPEED_STEPS_PER_S))),
-            Step(*(SeekSwitch(axis, True, toward) for axis in axes), timeout=_seek_timeout(HOME_SPEED_STEPS_PER_S)),
-            Step(Settle(HOME_SETTLE_S)),
-            Step(*(SeekSwitch(axis, False, -toward) for axis in axes), timeout=_seek_timeout(HOME_SPEED_STEPS_PER_S)),
-            Step(Do(lambda: self._set_rates(HOME_SLOW_SPEED_STEPS_PER_S))),
-            Step(*(SeekSwitch(axis, True, toward) for axis in axes),
-                 timeout=_seek_timeout(HOME_SLOW_SPEED_STEPS_PER_S)),
-            Step(Settle(HOME_SETTLE_S)),
-            Step(Do(self._zero_counters),
-                 Do(lambda: self._set_rates(mm_to_steps(SPEED_MM_PER_S), mm_to_steps(ACCEL_MM_PER_S2)))),
-        ]
 
     def _axis(self, board, role):
         stepper = self.stepper(board, role)
