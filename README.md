@@ -14,7 +14,9 @@ conservation of momentum.
   - On each board: stepper 0 = horizontal axis, stepper 1 = vertical axis, except the
     right horizontal, which is on stepper 2 for now. `RIGHT_STEPPERS` / `LEFT_STEPPERS` in
     `config.py` set this.
-- **Home/limit switches** on each axis, used by the homing routine.
+- **Home/limit switches** on each axis. The boards run the homing passes, so both need
+  the [DPi_Stepper](https://github.com/dpengineering/DPi_Stepper) firmware with the home
+  command (`dpeaDPi` 4 and newer).
 
 ## Set up the exhibit Pi
 
@@ -87,7 +89,7 @@ uv run pytest
 
 `tests/` runs the arms, the exhibit state machine and the Kivy screens against
 `dpeaDPi`'s `SimulatedDPiStepper`, which replays the board firmware's
-acceleration ramp, with each axis's home switch mounted at position 0. No
+acceleration ramp and homing, with each axis's home switch mounted at position 0. No
 boards are needed.
 
 To try the touchscreen without the boards, run the app against the simulator in

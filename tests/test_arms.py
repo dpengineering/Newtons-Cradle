@@ -10,7 +10,6 @@ from config import (
     pickup_mm,
 )
 from cradle_sim import FRAME_SECONDS, push_off_switch, run
-from motion import HomingError
 
 COMBOS = [(left, right) for left in range(6) for right in range(6) if 0 < left + right <= 5]
 
@@ -204,11 +203,11 @@ def test_scoop_after_homing_runs_as_fast_as_after_startup(arms, boards, sim_stat
     assert timed_scoop(arms, sim_state, num_left, num_right) == pytest.approx(after_startup)
 
 
-def test_home_raises_when_a_switch_never_closes(arms, boards, sim_state):
+def test_home_times_out_when_a_switch_never_closes(arms, boards, sim_state):
     start_away_from_home(boards, sim_state)
     boards[1].disconnect_switch(boards[1].h)
     arms.home()
-    with pytest.raises(HomingError, match="left horizontal"):
+    with pytest.raises(TimeoutError):
         finish(arms, sim_state)
 
 

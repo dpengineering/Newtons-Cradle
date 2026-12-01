@@ -121,6 +121,17 @@ def test_admin_return_mid_scoop_stops_homes_and_unpowers(exhibit, boards, sim_st
     assert not motors_on(boards)
 
 
+def test_admin_return_mid_homing_homes_again(boards, sim_state):
+    # A stop during homing leaves the board refusing moves until a home succeeds.
+    push_off_switch(boards[0], boards[0].h, 3000)
+    exhibit = Exhibit(CradleArms(*boards, Tuning(), sim_state.clock.now), sim_state.clock.now)
+    exhibit.start()
+    run(sim_state, exhibit.tick, lambda: boards[0].getCurrentPositionInSteps(boards[0].h) < -1000)
+    exhibit.request_return()
+    run(sim_state, exhibit.tick, until(exhibit, Phase.READY))
+    assert exhibit.arms.is_home()
+
+
 def test_exit_mid_scoop_homes_unpowers_then_hands_off_once(exhibit, boards, sim_state):
     exited = []
     exhibit.request_scoop(1, 2)

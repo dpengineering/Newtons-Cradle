@@ -155,7 +155,7 @@ wheels = [
 
 [[package]]
 name = "dpeadpi"
-version = "3.1.0"
+version = "4.0.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "pydantic" },
@@ -163,9 +163,9 @@ dependencies = [
     { name = "rpi-lgpio", marker = "platform_machine == 'aarch64' and sys_platform == 'linux'" },
     { name = "smbus2" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/18/6a/7ad45e7807f6d0bd4a2e1776f9fac2ad827be0c00257caddfdca970242d5/dpeadpi-3.1.0.tar.gz", hash = "sha256:d0ffcc6bceeefb8c82f3548fabeb3162dfaa87c7204c87e2abaeb8b3a1033ba6", size = 72714, upload-time = "2026-10-26T07:00:40.6Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/1b/4e/37ca1efd5a54537bf769540a80f554f2e6f430e44f1701e2e7010dbd1170/dpeadpi-4.0.0.tar.gz", hash = "sha256:92bdfd0d4020fae8570210e01daff5b5493304a2e0369eca3516aadab76407ea", size = 74303, upload-time = "2026-11-30T23:04:34.979Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/21/02/b6c0e62a588a1ab7d556e077aa11181919ebe344bb6d1467df089b453cf7/dpeadpi-3.1.0-py3-none-any.whl", hash = "sha256:584968d21279ff610c5da2a90550309a049906ad451f7c72b4a16699c7218f84", size = 93798, upload-time = "2026-10-26T07:00:38.992Z" },
+    { url = "https://files.pythonhosted.org/packages/0e/d8/049090fb8ecffaba3d137e195fa57a0b6d11b4544971bf46d60cbf7ceffe/dpeadpi-4.0.0-py3-none-any.whl", hash = "sha256:4de3fad07c533d80c70c8b561706f942ee73a3345a0def766f7df2f83b11134f", size = 95401, upload-time = "2026-11-30T23:04:33.479Z" },
 ]
 
 [[package]]
@@ -347,7 +347,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "dpeadpi", specifier = "==3.1.0" },
+    { name = "dpeadpi", specifier = "==4.0.0" },
     { name = "kivy", specifier = "==2.3.1" },
     { name = "pydantic", specifier = "==2.14.1" },
 ]
